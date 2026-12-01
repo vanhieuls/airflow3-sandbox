@@ -1,0 +1,20 @@
+# Runtime data
+logs/
+__pycache__/
+*.pyc
+
+# Secrets / local config
+.env
+config/airflow.cfg
+
+# Ghi chú cá nhân (không mount vào container)
+notes/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Huong dan dung sandbox (giu o may, khong push)
+SETUP.md

@@ -1,0 +1,48 @@
+# Airflow 3 Sandbox
+
+Sandbox **Apache Airflow 3.4.0** chạy bằng Docker Compose với **CeleryExecutor**, kèm các bài tập
+tự làm để hiểu kiến trúc Airflow 3 và cách nó phân tán công việc ra worker.
+
+Chạy:
+```
+echo AIRFLOW_UID=50000 > .env
+docker compose up airflow-init
+docker compose --profile flower up -d
+```
+UI: http://localhost:8080 (`airflow` / `airflow`), Flower: http://localhost:5555
+
+```
+dags/ ─► dag-processor ─► Postgres (metadata DB) ◄─► scheduler ─► Redis ─► celery worker ─► chạy task
+                                   ▲                                              │
+                                   └──── api-server (UI :8080, Execution API) ◄───┘ báo trạng thái, XCom
+```
+
+| Thành phần | Vai trò |
+|---|---|
+| **dag-processor** | Đọc file DAG (~30 giây/lần), ghi cấu trúc DAG vào DB |
+| **scheduler** | Quyết định task nào chạy, khi nào; gửi phiếu giao việc vào Redis |
+| **Redis** | Hộp thư chứa phiếu; worker tự vào lấy |
+| **worker** | Vỏ Celery nhận phiếu (16 slot) + ruột Airflow mở file DAG và chạy task |
+| **api-server** | UI, REST API và Execution API. Task không chạm DB, mọi thứ đi qua đây |
+| **Flower** (:5555) | Màn hình xem tầng Celery: worker, slot, queue |
+
+## Bài tập
+
+Mỗi file trong `dags/` là một bài. Mục đích, câu hỏi và kết luận nằm ngay ở đầu file
+(cũng hiện trên UI, tab **Docs** của DAG).
+
+| File | Nội dung |
+|---|---|
+| [`component_failure_experiment.py`](dags/component_failure_experiment.py) | Tắt dag-processor, scheduler, worker để xem triệu chứng của từng thành phần |
+| [`tutorial_bash_operator.py`](dags/tutorial_bash_operator.py) | Tutorial Airflow 101: `DAG`, `BashOperator`, `default_args`, Jinja |
+| [`taskflow_xcom_params_branching.py`](dags/taskflow_xcom_params_branching.py) | TaskFlow, XCom, Params, `@task.branch`, trigger rule |
+| [`large_xcom_experiment.py`](dags/large_xcom_experiment.py) | Đẩy XCom ~50 MB để thấy vì sao XCom chỉ dành cho dữ liệu nhỏ |
+| [`top_level_variable_experiment.py`](dags/top_level_variable_experiment.py) | `Variable.get` ở top-level: chạy mỗi lần parse, thiếu Variable là hỏng cả DAG |
+
+Lưu ý: DAG `top_level_variable_experiment` cố ý báo lỗi import cho tới khi tạo Variable
+`ngay2_cau_hinh` (UI → Admin → Variables).
+
+## Chưa làm
+
+- Viết lại bài TaskFlow bằng `PythonOperator`/`BranchPythonOperator` để so sánh.
+- Đo kích thước bảng `xcom_v2` sau bài XCom lớn; thử `kieu = lap_lai`.
