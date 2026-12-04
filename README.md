@@ -38,6 +38,8 @@ Mỗi file trong `dags/` là một bài. Mục đích, câu hỏi và kết lu�
 | [`taskflow_xcom_params_branching.py`](dags/taskflow_xcom_params_branching.py) | TaskFlow, XCom, Params, `@task.branch`, trigger rule |
 | [`large_xcom_experiment.py`](dags/large_xcom_experiment.py) | Đẩy XCom ~50 MB để thấy vì sao XCom chỉ dành cho dữ liệu nhỏ |
 | [`top_level_variable_experiment.py`](dags/top_level_variable_experiment.py) | `Variable.get` ở top-level: chạy mỗi lần parse, thiếu Variable là hỏng cả DAG |
+| [`schedule_logical_date.py`](dags/schedule_logical_date.py) | `logical_date`, data interval, `run_after` và giờ chạy thật; catchup và trigger tay |
+| [`vn_timezone_cron_experiment.py`](dags/vn_timezone_cron_experiment.py) | Viết cron, lịch theo giờ `Asia/Ho_Chi_Minh` so với UTC trong log, khi nào dùng `interval` |
 
 Lưu ý: DAG `top_level_variable_experiment` cố ý báo lỗi import cho tới khi tạo Variable
 `ngay2_cau_hinh` (UI → Admin → Variables).
@@ -46,3 +48,5 @@ Lưu ý: DAG `top_level_variable_experiment` cố ý báo lỗi import cho tới
 
 - Viết lại bài TaskFlow bằng `PythonOperator`/`BranchPythonOperator` để so sánh.
 - Đo kích thước bảng `xcom_v2` sau bài XCom lớn; thử `kieu = lap_lai`.
+- Lịch và thời gian: task tính ngày nghiệp vụ theo giờ VN;
+  câu SQL theo ngày VN kèm backfill; chạy thử timetable có `interval`; trigger khi `logical_date` là `None`.
