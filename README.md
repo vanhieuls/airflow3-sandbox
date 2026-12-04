@@ -40,9 +40,14 @@ Mỗi file trong `dags/` là một bài. Mục đích, câu hỏi và kết lu�
 | [`top_level_variable_experiment.py`](dags/top_level_variable_experiment.py) | `Variable.get` ở top-level: chạy mỗi lần parse, thiếu Variable là hỏng cả DAG |
 | [`schedule_logical_date.py`](dags/schedule_logical_date.py) | `logical_date`, data interval, `run_after` và giờ chạy thật; catchup và trigger tay |
 | [`vn_timezone_cron_experiment.py`](dags/vn_timezone_cron_experiment.py) | Viết cron, lịch theo giờ `Asia/Ho_Chi_Minh` so với UTC trong log, khi nào dùng `interval` |
+| [`idempotent_daily_sales.py`](dags/idempotent_daily_sales.py) | Pipeline Postgres theo `data_interval`, ghi idempotent (DELETE + INSERT), Clear nhiều lần, `airflow backfill create` |
+| [`non_idempotent_insert_experiment.py`](dags/non_idempotent_insert_experiment.py) | Bỏ DELETE, INSERT thuần: chạy lại làm doanh thu nhân đôi |
 
 Lưu ý: DAG `top_level_variable_experiment` cố ý báo lỗi import cho tới khi tạo Variable
 `ngay2_cau_hinh` (UI → Admin → Variables).
+
+Lưu ý: hai DAG idempotent cần database `sales_dw` (bảng `orders_raw`, `daily_sales`, `daily_sales_bad`)
+và Connection `sales_dw`. Cách tạo ghi ở đầu file `idempotent_daily_sales.py`.
 
 ## Chưa làm
 
