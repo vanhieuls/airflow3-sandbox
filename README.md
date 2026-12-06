@@ -28,20 +28,22 @@ dags/ ─► dag-processor ─► Postgres (metadata DB) ◄─► scheduler ─
 
 ## Bài tập
 
-Mỗi file trong `dags/` là một bài. Mục đích, câu hỏi và kết luận nằm ngay ở đầu file
+Các bài tập nằm trong `dags/lo_trinh_10_ngay/`, chia theo chủ đề: `architecture/`, `dag_basics/`,
+`scheduling/`, `idempotency/`, `dynamic_tasks_and_sensors/`. Mỗi file là một bài. Mục đích, câu hỏi và kết luận nằm ngay ở đầu file
 (cũng hiện trên UI, tab **Docs** của DAG).
 
 | File | Nội dung |
 |---|---|
-| [`component_failure_experiment.py`](dags/component_failure_experiment.py) | Tắt dag-processor, scheduler, worker để xem triệu chứng của từng thành phần |
-| [`tutorial_bash_operator.py`](dags/tutorial_bash_operator.py) | Tutorial Airflow 101: `DAG`, `BashOperator`, `default_args`, Jinja |
-| [`taskflow_xcom_params_branching.py`](dags/taskflow_xcom_params_branching.py) | TaskFlow, XCom, Params, `@task.branch`, trigger rule |
-| [`large_xcom_experiment.py`](dags/large_xcom_experiment.py) | Đẩy XCom ~50 MB để thấy vì sao XCom chỉ dành cho dữ liệu nhỏ |
-| [`top_level_variable_experiment.py`](dags/top_level_variable_experiment.py) | `Variable.get` ở top-level: chạy mỗi lần parse, thiếu Variable là hỏng cả DAG |
-| [`schedule_logical_date.py`](dags/schedule_logical_date.py) | `logical_date`, data interval, `run_after` và giờ chạy thật; catchup và trigger tay |
-| [`vn_timezone_cron_experiment.py`](dags/vn_timezone_cron_experiment.py) | Viết cron, lịch theo giờ `Asia/Ho_Chi_Minh` so với UTC trong log, khi nào dùng `interval` |
-| [`idempotent_daily_sales.py`](dags/idempotent_daily_sales.py) | Pipeline Postgres theo `data_interval`, ghi idempotent (DELETE + INSERT), Clear nhiều lần, `airflow backfill create` |
-| [`non_idempotent_insert_experiment.py`](dags/non_idempotent_insert_experiment.py) | Bỏ DELETE, INSERT thuần: chạy lại làm doanh thu nhân đôi |
+| [`component_failure_experiment.py`](dags/lo_trinh_10_ngay/architecture/component_failure_experiment.py) | Tắt dag-processor, scheduler, worker để xem triệu chứng của từng thành phần |
+| [`tutorial_bash_operator.py`](dags/lo_trinh_10_ngay/dag_basics/tutorial_bash_operator.py) | Tutorial Airflow 101: `DAG`, `BashOperator`, `default_args`, Jinja |
+| [`taskflow_xcom_params_branching.py`](dags/lo_trinh_10_ngay/dag_basics/taskflow_xcom_params_branching.py) | TaskFlow, XCom, Params, `@task.branch`, trigger rule |
+| [`large_xcom_experiment.py`](dags/lo_trinh_10_ngay/dag_basics/large_xcom_experiment.py) | Đẩy XCom ~50 MB để thấy vì sao XCom chỉ dành cho dữ liệu nhỏ |
+| [`top_level_variable_experiment.py`](dags/lo_trinh_10_ngay/dag_basics/top_level_variable_experiment.py) | `Variable.get` ở top-level: chạy mỗi lần parse, thiếu Variable là hỏng cả DAG |
+| [`schedule_logical_date.py`](dags/lo_trinh_10_ngay/scheduling/schedule_logical_date.py) | `logical_date`, data interval, `run_after` và giờ chạy thật; catchup và trigger tay |
+| [`vn_timezone_cron_experiment.py`](dags/lo_trinh_10_ngay/scheduling/vn_timezone_cron_experiment.py) | Viết cron, lịch theo giờ `Asia/Ho_Chi_Minh` so với UTC trong log, khi nào dùng `interval` |
+| [`idempotent_daily_sales.py`](dags/lo_trinh_10_ngay/idempotency/idempotent_daily_sales.py) | Pipeline Postgres theo `data_interval`, ghi idempotent (DELETE + INSERT), Clear nhiều lần, `airflow backfill create` |
+| [`non_idempotent_insert_experiment.py`](dags/lo_trinh_10_ngay/idempotency/non_idempotent_insert_experiment.py) | Bỏ DELETE, INSERT thuần: chạy lại làm doanh thu nhân đôi |
+| [`mapping_branch_revenue.py`](dags/lo_trinh_10_ngay/dynamic_tasks_and_sensors/mapping_branch_revenue.py) | Dynamic task mapping: fan-out theo chi nhánh rồi gom doanh thu |
 
 Lưu ý: DAG `top_level_variable_experiment` cố ý báo lỗi import cho tới khi tạo Variable
 `ngay2_cau_hinh` (UI → Admin → Variables).
