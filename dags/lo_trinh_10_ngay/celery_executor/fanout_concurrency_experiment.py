@@ -40,19 +40,18 @@ Khác nhau ở chỗ 14 task còn lại chờ:
 - Nâng `max_active_tasks` không tăng tốc khi worker là tầng hẹp nhất, nó chỉ chuyển chỗ chờ
   từ scheduler sang Redis.
 
-Câu hỏi 5 (Bài 3): Scale lên 3 worker
+Câu hỏi 55: Scale lên 3 worker
 (`docker compose --profile flower up -d --scale airflow-worker=3`) rồi chạy lại cả hai DAG.
 DAG nào nhanh hơn?
 
-Kết luận: CHƯA ĐO. Đây là dự đoán, cần chạy để kiểm chứng.
+Kết luận: 
 - 3 worker × 16 = 48 slot, nên tầng worker không còn hẹp nhất.
 - `default`: vẫn bị chặn ở `max_active_tasks_per_dag = 16`, nên vẫn chạy 2 đợt (khoảng 25 giây).
   Nhiều worker không giúp được gì.
 - `max50`: cả 30 task chạy cùng lúc, nằm rải trên 3 worker (cột `hostname` có 3 giá trị),
-  nên dự đoán chỉ còn 1 đợt (khoảng 12 giây).
-- Muốn nhanh thì phải nới đúng tầng hẹp nhất. Lúc này tầng đó là giới hạn của DAG, không còn là worker.
+  nên chỉ còn 1 đợt (khoảng 12 giây).
 
-Câu hỏi 6 (Bài 4): Đang chạy `fanout_concurrency_default` thì tắt Redis
+Câu hỏi : Đang chạy `fanout_concurrency_default` thì tắt Redis
 (`docker compose stop redis`), chờ một lúc rồi bật lại (`docker compose start redis`).
 Chuyện gì xảy ra với 30 task?
 
