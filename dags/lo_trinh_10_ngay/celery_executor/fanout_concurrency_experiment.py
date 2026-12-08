@@ -40,6 +40,53 @@ Khác nhau ở chỗ 14 task còn lại chờ:
 - Nâng `max_active_tasks` không tăng tốc khi worker là tầng hẹp nhất, nó chỉ chuyển chỗ chờ
   từ scheduler sang Redis.
 
+Câu hỏi 5 (Bài 3): Scale lên 3 worker
+(`docker compose --profile flower up -d --scale airflow-worker=3`) rồi chạy lại cả hai DAG.
+DAG nào nhanh hơn?
+
+Kết luận: CHƯA ĐO. Đây là dự đoán, cần chạy để kiểm chứng.
+- 3 worker × 16 = 48 slot, nên tầng worker không còn hẹp nhất.
+- `default`: vẫn bị chặn ở `max_active_tasks_per_dag = 16`, nên vẫn chạy 2 đợt (khoảng 25 giây).
+  Nhiều worker không giúp được gì.
+- `max50`: cả 30 task chạy cùng lúc, nằm rải trên 3 worker (cột `hostname` có 3 giá trị),
+  nên dự đoán chỉ còn 1 đợt (khoảng 12 giây).
+- Muốn nhanh thì phải nới đúng tầng hẹp nhất. Lúc này tầng đó là giới hạn của DAG, không còn là worker.
+
+Câu hỏi 6 (Bài 4): Đang chạy `fanout_concurrency_default` thì tắt Redis
+(`docker compose stop redis`), chờ một lúc rồi bật lại (`docker compose start redis`).
+Chuyện gì xảy ra với 30 task?
+
+Kết luận: Phần lớn task success. Một số task failed với lỗi "Hostname not available for worker".
+Lần 06:30 có 2 task failed, lần 06:51 có 14 task failed.
+
+Số phận của task tùy vào lúc Redis tắt nó đang ở đâu:
+- Đang running trên worker: chạy xong bình thường, vì worker báo kết quả qua Execution API
+  (api-server), không cần Redis.
+- Phiếu đã nằm trong Redis nhưng chưa ai lấy: Redis lưu xuống đĩa (RDB) trước khi tắt,
+  bật lại thì phiếu vẫn còn và worker chạy tiếp.
+- Còn scheduled: scheduler chưa gửi, task chỉ nằm chờ.
+- Được gửi đúng lúc Redis đang tắt: FAILED.
+
+Vì sao task failed: "queued" chỉ là trạng thái ghi trong DB. Sau đó CeleryExecutor mới gửi
+phiếu vào Redis. Redis tắt nên gửi hỏng, thử 3 lần (khoảng 22 giây) rồi báo failed.
+Task chưa từng tới worker, nên cột `hostname` trống, không có log, và UI báo
+"Hostname not available". Đây không phải lỗi cấu hình `hostname_callable`.
+
+Vì sao lúc 2, lúc 14: scheduler chỉ gửi thêm task khi có chỗ trống trong giới hạn
+16 task/DAG, nên số task failed bằng số chỗ trống xuất hiện trong lúc Redis tắt.
+- Lần 06:30: Redis tắt khoảng 2 giây sau khi gửi, worker mới lấy được 2 phiếu (task 0, 13),
+  14 phiếu còn kẹt trong Redis. Chỉ 2 task chạy xong, nên chỉ task 16, 17 bị gửi và failed.
+  Lần thử cuối hỏng lúc 06:30:47.1, Redis bật lại lúc 06:30:47.4.
+- Lần 06:51: worker đã lấy đủ 16 phiếu trước khi Redis tắt. Cả 16 task chạy xong nên giải
+  phóng 16 chỗ, và 14 task còn lại bị gửi vào Redis đang tắt, cả 14 failed.
+
+Phòng hờ: đặt `retries` cho task để task failed tự chạy lại, hoặc bấm Clear task failed trên UI.
+Dự đoán chưa kiểm chứng: với `max50`, cả 30 phiếu vào Redis ngay từ đầu nên tắt Redis
+không làm task nào failed, chỉ làm chạy chậm lại.
+
+Lệnh xem từng task (chỉ đọc DB, trong Airflow 3.4 cột map_index đổi tên thành region_index):
+    docker compose exec postgres psql -U airflow -d airflow -c "select run_id, region_index, state, hostname, queued_dttm, start_date, end_date from task_instance where dag_id = 'fanout_concurrency_default' order by run_id, region_index;"
+
 Lệnh lấy thời gian chạy (chỉ đọc DB):
     docker compose exec postgres psql -U airflow -d airflow -c "select dag_id, start_date, end_date - start_date as thoi_gian from dag_run where dag_id like 'fanout_concurrency%' order by start_date;"
 
